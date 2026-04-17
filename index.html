@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VSAIMS CMD</title>
+<style>
+/* Page background transparent */
+body {
+    margin:0; 
+    padding:0; 
+    background:transparent; 
+    font-family:'Consolas', monospace; 
+}
+
+/* CMD container */
+.cmd-box {
+    width:900px;
+    height:600px;
+    margin:50px auto;
+    background:rgba(0,0,0,0.95); /* almost black but slightly transparent */
+    border:2px solid #ccc;
+    border-radius:0;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+}
+
+/* Top title bar */
+.cmd-title-bar {
+    background:rgba(10,10,10,0.95); /* slightly transparent */
+    color:#fff;
+    height:28px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 10px;
+    font-weight:bold;
+    font-size:14px;
+    border-bottom:1px solid #666;
+}
+
+/* CMD buttons on top-right */
+.cmd-buttons {
+    display:flex;
+    gap:5px;
+}
+.cmd-button {
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    display:inline-block;
+    cursor:pointer;
+}
+.close { background:#ff5f56; }
+.minimize { background:#ffbd2e; }
+.maximize { background:#27c93f; }
+
+/* Terminal content */
+#terminal {
+    flex:1;
+    padding:10px;
+    color:#0f0;
+    background:rgba(0,0,0,0); /* fully transparent inside terminal */
+    overflow-y:auto;
+    white-space:pre-wrap;
+    line-height:1.4;
+}
+
+/* Blinking cursor */
+.cursor {
+    display:inline-block;
+    width:10px;
+    background-color:#0f0;
+    animation: blink 1s infinite;
+    margin-left:2px;
+}
+@keyframes blink {0%{opacity:1;}50%{opacity:0;}100%{opacity:1;}}
+
+/* Input */
+input[type="text"]{
+    width:100%;
+    padding:5px;
+    margin-top:5px;
+    background:rgba(0,0,0,0);
+    border:none;
+    border-bottom:1px solid #0f0;
+    color:#0f0;
+    font-family:'Consolas', monospace;
+    font-size:16px;
+    outline:none;
+}
+
+.link{
+    color:#0f0;
+    text-decoration:underline;
+    cursor:pointer;
+    display:block;
+}
+
+/* Splash */
+#splash {
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:72px;
+    font-weight:bold;
+    color:#0f0;
+    text-align:center;
+    z-index:10;
+    opacity:1;
+    transition: opacity 1.5s ease;
+}
+</style>
+</head>
+<body>
+
+<div class="cmd-box">
+    <div class="cmd-title-bar">
+        <div class="cmd-title">VIRTUAL COP</div>
+        <div class="cmd-buttons">
+            <span class="cmd-button close"></span>
+            <span class="cmd-button minimize"></span>
+            <span class="cmd-button maximize"></span>
+        </div>
+    </div>
+    <div id="splash">VSAIMS</div>
+    <div id="terminal"></div>
+</div>
+
+<script>
+const terminal = document.getElementById('terminal');
+const splash = document.getElementById('splash');
+
+const treeLogs = [
+  {text:"VSAIMS-Project/", color:"#0f0"},
+  {text:"├── src/", color:"#0ff"},
+  {text:"│   ├── core/", color:"#0ff"},
+  {text:"│   │   ├── AuthService.js [INFO]", color:"#0f0"},
+  {text:"│   │   └── Utils.js [INFO]", color:"#0f0"},
+  {text:"│   ├── ui/", color:"#0ff"},
+  {text:"│   │   ├── Dashboard.js [INFO]", color:"#0f0"},
+  {text:"│   │   └── Components.js [INFO]", color:"#0f0"},
+  {text:"│   └── network/", color:"#0ff"},
+  {text:"│       └── network.js [ERROR]", color:"#f00"},
+  {text:"├── tests/", color:"#0ff"},
+  {text:"│   └── unit/", color:"#0ff"},
+  {text:"│       ├── auth.test.js [INFO]", color:"#0f0"},
+  {text:"│       └── ui.test.js [WARN]", color:"#ff0"},
+  {text:"├── package.json [INFO]", color:"#0f0"},
+  {text:"└── README.md [INFO]", color:"#0f0"}
+];
+
+const options = [
+  { text:"1. Projects", message:"You are selected VSAIMS Projects", link:"https://verisentinel.wixsite.com/projects" },
+  { text:"2. Existing project update", message:"You are selected VSAIMS Existing Project Update", link:"https://instagram.com" },
+  { text:"3. Dev Updates", message:"You are selected VSAIMS Dev Updates", link:"https://youtube.com" }
+];
+
+let currentLine = "";
+
+// fast typing
+function typeString(str, color="#0f0", speed=10, callback){
+  let i=0;
+  const interval = setInterval(()=>{
+    const span = `<span style="color:${color}">${str[i]}</span>`;
+    currentLine += span;
+    terminal.innerHTML = currentLine + '<span class="cursor"></span>';
+    i++;
+    terminal.scrollTop = terminal.scrollHeight; // auto scroll
+    if(i>=str.length){ clearInterval(interval); if(callback) callback(); }
+  }, speed);
+}
+
+// fade splash
+function fadeSplash(){
+  splash.style.opacity = 0;
+  setTimeout(()=>{ splash.style.display='none'; terminal.style.visibility='visible'; loadTree(0); }, 1000);
+}
+
+// load tree
+function loadTree(index){
+  if(index >= treeLogs.length){ setTimeout(()=>{ showManager(0); },200); return; }
+  typeString(treeLogs[index].text + "\n", treeLogs[index].color, 10, ()=> loadTree(index+1));
+}
+
+// show manager options
+function showManager(index=0){
+  if(index >= options.length){ showInput(); return; }
+  typeString(options[index].text + "\n", "#0f0", 10, ()=> showManager(index+1));
+}
+
+// show input
+function showInput(){
+  if(document.getElementById('reply')) return;
+  const input = document.createElement('input');
+  input.type='text';
+  input.id='reply';
+  input.placeholder='Enter option number (1,2,3)';
+  terminal.appendChild(input);
+  input.focus();
+  input.addEventListener('keypress', e=>{ if(e.key==='Enter') handleReply(); });
+}
+
+// handle reply
+function handleReply(){
+  const reply = document.getElementById('reply').value.trim();
+  const selection = options[parseInt(reply)-1];
+  if(!selection){ alert("Enter 1,2,3"); return;}
+  terminal.innerHTML += "<br>" + selection.message + "<br>";
+  const linkEl = document.createElement('a');
+  linkEl.href = selection.link;
+  linkEl.target="_blank";
+  linkEl.className='link';
+  linkEl.textContent = selection.link;
+  terminal.appendChild(linkEl);
+  document.getElementById('reply').remove();
+  setTimeout(showInput, 200);
+}
+
+// start splash
+setTimeout(fadeSplash, 1000);
+</script>
+
+</body>
+</html>
